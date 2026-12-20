@@ -63,9 +63,9 @@ export class MenuScene extends Phaser.Scene
             const cx = width / 2 + (i - 1) * (cardW + 24);
             const c = this.add.container(cx, cardY + cardH / 2).setDepth(1002);
             const g = this.add.graphics();
-            const hero = this.add.sprite(0, -10, 'hero_' + id, 'idle').setScale(2).setOrigin(0.5, 1);
+            const hero = this.add.sprite(0, 6, 'hero_' + id, 'idle').setScale(0.92).setOrigin(0.5, 0.95);
 
-            hero.play('hero_' + id + '_walk');
+            hero.play('hero_' + id + '_idle');
             const name = this.add.text(0, 14, cls.name, { fontFamily: TITLE_FONT, fontSize: '22px', fontStyle: 'bold', color: '#f3d27a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 0);
             const desc = this.add.text(0, 48, cls.desc, { fontFamily: FONT, fontSize: '13px', color: '#e8dcc0', align: 'center', wordWrap: { width: cardW - 30 } }).setOrigin(0.5, 0);
             const zone = this.add.zone(0, 0, cardW, cardH).setInteractive({ useHandCursor: true });

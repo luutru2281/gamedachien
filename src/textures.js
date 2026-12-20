@@ -1,15 +1,13 @@
+import { buildHeroHD, buildTigerHD, buildSoftDots, buildFlameSheets, buildBlastSheets, buildRuneCircle, buildPillar, buildLightning, buildCrescent } from './hd.js';
 // Vẽ toàn bộ hình ảnh của game bằng Canvas 2D lúc khởi động.
 // Không dùng ảnh bên ngoài, nên game nhẹ và không vướng bản quyền.
 
 import { CLASSES } from './data.js';
 
-export const CHAR_W = 64;
 export const CHAR_H = 80;
-export const CHAR_FRAMES = [ 'idle', 'walk1', 'walk2', 'walk3', 'walk4', 'attack' ];
-
-const MON_W = 110;
-const MON_H = 80;
-export const MON_FRAMES = [ 'idle', 'walk1', 'walk2', 'attack' ];
+// Tỉ lệ hiển thị hình HD trong thế giới game
+export const HUMAN_SCALE = 0.62;
+export const BEAST_SCALE = 0.6;
 
 function hex(c, a = 1)
 {
@@ -50,388 +48,6 @@ function seeded(seed)
 
         return s / 4294967296;
     };
-}
-
-// ───────────────────────── Nhân vật người ─────────────────────────
-
-function drawWeapon(ctx, kind, x, y, angle, color)
-{
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-
-    if (kind === 'sword')
-    {
-        ctx.fillStyle = '#6b4a22';
-        ctx.fillRect(-2, -2, 4, 9);
-        ctx.fillStyle = '#d9b44a';
-        ctx.fillRect(-6, -4, 12, 3);
-        const grad = ctx.createLinearGradient(-2, 0, 2, 0);
-
-        grad.addColorStop(0, '#f4f8ff');
-        grad.addColorStop(1, '#8fa3bd');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(-2, -4);
-        ctx.lineTo(2, -4);
-        ctx.lineTo(1.5, -34);
-        ctx.lineTo(0, -38);
-        ctx.lineTo(-1.5, -34);
-        ctx.closePath();
-        ctx.fill();
-    }
-    else if (kind === 'blade')
-    {
-        ctx.fillStyle = '#4b3218';
-        ctx.fillRect(-2, -2, 4, 12);
-        ctx.fillStyle = '#c9a25a';
-        ctx.fillRect(-5, -4, 10, 3);
-        const grad = ctx.createLinearGradient(-5, 0, 6, 0);
-
-        grad.addColorStop(0, '#e7ecf2');
-        grad.addColorStop(1, '#7d8794');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(-3, -4);
-        ctx.lineTo(3, -4);
-        ctx.quadraticCurveTo(9, -20, 4, -36);
-        ctx.lineTo(-3, -30);
-        ctx.closePath();
-        ctx.fill();
-    }
-    else if (kind === 'fan')
-    {
-        ctx.fillStyle = hex(color);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, 15, -Math.PI * 0.85, -Math.PI * 0.15);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#3a2410';
-        ctx.lineWidth = 1;
-
-        for (let i = 0; i < 6; i++)
-        {
-            const a = -Math.PI * 0.85 + (i / 5) * Math.PI * 0.7;
-
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(Math.cos(a) * 15, Math.sin(a) * 15);
-            ctx.stroke();
-        }
-    }
-    else if (kind === 'axe')
-    {
-        ctx.fillStyle = '#4b3218';
-        ctx.fillRect(-2, -26, 4, 34);
-        ctx.fillStyle = '#9aa3ad';
-        ctx.beginPath();
-        ctx.moveTo(1, -26);
-        ctx.quadraticCurveTo(14, -24, 13, -12);
-        ctx.lineTo(1, -16);
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    ctx.restore();
-}
-
-// Vẽ một nhân vật hướng sang phải, góc nhìn 3/4.
-function drawHuman(ctx, ox, oy, opts, pose)
-{
-    const { robe, trim, hair, skin = 0xf0c9a0, weapon = 'sword', mask = false, headband = null, hat = null } = opts;
-    const cx = ox + CHAR_W / 2;
-    const footY = oy + CHAR_H - 6;
-    const legSwing = pose.leg || 0;
-    const bob = pose.bob || 0;
-    const top = footY - 54 + bob;
-
-    // Chân
-    ctx.fillStyle = hex(shade(robe, 0.35));
-    ctx.save();
-    ctx.translate(cx - 4, footY - 16 + bob);
-    ctx.rotate(-legSwing);
-    ctx.fillRect(-3, 0, 6, 15);
-    ctx.fillStyle = '#1d1712';
-    ctx.fillRect(-4, 13, 9, 4);
-    ctx.restore();
-
-    ctx.fillStyle = hex(shade(robe, 0.45));
-    ctx.save();
-    ctx.translate(cx + 5, footY - 16 + bob);
-    ctx.rotate(legSwing);
-    ctx.fillRect(-3, 0, 6, 15);
-    ctx.fillStyle = '#1d1712';
-    ctx.fillRect(-3, 13, 9, 4);
-    ctx.restore();
-
-    // Tay sau
-    ctx.fillStyle = hex(shade(robe, 0.7));
-    ctx.save();
-    ctx.translate(cx - 7, top + 18);
-    ctx.rotate(0.25 + legSwing * 0.8);
-    ctx.fillRect(-3, 0, 6, 16);
-    ctx.restore();
-
-    // Áo choàng
-    const grad = ctx.createLinearGradient(cx - 12, 0, cx + 12, 0);
-
-    grad.addColorStop(0, hex(shade(robe, 0.7)));
-    grad.addColorStop(0.5, hex(robe));
-    grad.addColorStop(1, hex(shade(robe, 0.8)));
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(cx - 9, top + 14);
-    ctx.lineTo(cx + 9, top + 14);
-    ctx.lineTo(cx + 14, top + 44);
-    ctx.quadraticCurveTo(cx, top + 48, cx - 14, top + 44);
-    ctx.closePath();
-    ctx.fill();
-
-    // Viền áo + đai lưng
-    ctx.strokeStyle = hex(trim);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 5, top + 14);
-    ctx.lineTo(cx + 3, top + 30);
-    ctx.stroke();
-    ctx.fillStyle = hex(shade(trim, 0.85));
-    ctx.fillRect(cx - 11, top + 29, 22, 4);
-
-    // Đầu
-    ctx.fillStyle = hex(skin);
-    ctx.beginPath();
-    ctx.arc(cx + 1, top + 7, 8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tóc
-    ctx.fillStyle = hex(hair);
-    ctx.beginPath();
-    ctx.arc(cx, top + 5, 8.5, Math.PI * 0.95, Math.PI * 2.1);
-    ctx.fill();
-    ctx.fillRect(cx - 8, top + 3, 5, 10);
-
-    if (hat === 'straw')
-    {
-        ctx.fillStyle = '#c8a45a';
-        ctx.beginPath();
-        ctx.moveTo(cx - 16, top + 3);
-        ctx.lineTo(cx + 1, top - 10);
-        ctx.lineTo(cx + 18, top + 3);
-        ctx.closePath();
-        ctx.fill();
-    }
-    else
-    {
-        // búi tóc
-        ctx.beginPath();
-        ctx.arc(cx - 2, top - 4, 4, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    if (headband)
-    {
-        ctx.fillStyle = hex(headband);
-        ctx.fillRect(cx - 8, top + 1, 17, 3);
-        ctx.fillRect(cx - 12, top + 2, 5, 2);
-    }
-
-    // Mắt
-    ctx.fillStyle = '#1a1210';
-    ctx.fillRect(cx + 4, top + 6, 2, 2);
-
-    if (mask)
-    {
-        ctx.fillStyle = '#2b2522';
-        ctx.fillRect(cx - 2, top + 9, 11, 5);
-    }
-
-    // Tay trước + vũ khí
-    const armAngle = pose.attack ? -1.9 : -0.2 - legSwing * 0.8;
-
-    ctx.fillStyle = hex(shade(robe, 0.95));
-    ctx.save();
-    ctx.translate(cx + 6, top + 17);
-    ctx.rotate(armAngle + Math.PI);
-    ctx.fillRect(-3, -16, 6, 16);
-    ctx.restore();
-
-    const hx = cx + 6 + Math.cos(armAngle + Math.PI / 2) * 15;
-    const hy = top + 17 + Math.sin(armAngle + Math.PI / 2) * 15;
-
-    ctx.fillStyle = hex(skin);
-    ctx.beginPath();
-    ctx.arc(hx, hy, 3, 0, Math.PI * 2);
-    ctx.fill();
-    drawWeapon(ctx, weapon, hx, hy, pose.attack ? 1.2 : 0.35, trim);
-}
-
-const HUMAN_POSES = {
-    idle: { leg: 0, bob: 0 },
-    walk1: { leg: 0.45, bob: -1 },
-    walk2: { leg: 0, bob: -2 },
-    walk3: { leg: -0.45, bob: -1 },
-    walk4: { leg: 0, bob: 0 },
-    attack: { leg: 0.25, bob: 0, attack: true }
-};
-
-function buildHumanSheet(scene, key, opts)
-{
-    const { tex, ctx } = makeCanvas(scene, key, CHAR_W * CHAR_FRAMES.length, CHAR_H);
-
-    CHAR_FRAMES.forEach((f, i) =>
-    {
-        drawHuman(ctx, i * CHAR_W, 0, opts, HUMAN_POSES[f]);
-        tex.add(f, 0, i * CHAR_W, 0, CHAR_W, CHAR_H);
-    });
-    tex.refresh();
-}
-
-// ───────────────────────── Quái vật bốn chân ─────────────────────────
-
-function drawBeast(ctx, ox, oy, opts, pose)
-{
-    const { body, belly, dark, kind } = opts;
-    const cx = ox + MON_W / 2;
-    const groundY = oy + MON_H - 8;
-    const swing = pose.leg || 0;
-    const lunge = pose.attack ? 8 : 0;
-    const bodyY = groundY - 30 + (pose.bob || 0);
-    const bw = kind === 'boar' ? 30 : 34;
-    const bh = kind === 'boar' ? 17 : 13;
-
-    // Chân
-    const legs = [ [ -20, swing ], [ -12, -swing ], [ 14, -swing ], [ 22, swing ] ];
-
-    legs.forEach(([ dx, a ], i) =>
-    {
-        ctx.fillStyle = hex(i % 2 ? shade(body, 0.75) : shade(body, 0.6));
-        ctx.save();
-        ctx.translate(cx + dx + lunge * 0.4, bodyY + bh - 4);
-        ctx.rotate(a);
-        ctx.fillRect(-3, 0, 6, 20 - (kind === 'boar' ? 4 : 0));
-        ctx.fillStyle = hex(dark);
-        ctx.fillRect(-3, 15 - (kind === 'boar' ? 4 : 0), 7, 4);
-        ctx.restore();
-    });
-
-    // Đuôi
-    ctx.strokeStyle = hex(shade(body, 0.8));
-    ctx.lineWidth = kind === 'tiger' ? 5 : 4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - bw + 4, bodyY - 2);
-    ctx.quadraticCurveTo(cx - bw - 14, bodyY - 14 - swing * 10, cx - bw - 18, bodyY + (kind === 'boar' ? -2 : 8));
-    ctx.stroke();
-
-    // Thân
-    const grad = ctx.createLinearGradient(0, bodyY - bh, 0, bodyY + bh);
-
-    grad.addColorStop(0, hex(shade(body, 1.15)));
-    grad.addColorStop(0.6, hex(body));
-    grad.addColorStop(1, hex(belly));
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.ellipse(cx + lunge * 0.4, bodyY, bw, bh, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (kind === 'tiger')
-    {
-        ctx.strokeStyle = hex(dark);
-        ctx.lineWidth = 3;
-
-        for (let i = -3; i <= 3; i++)
-        {
-            ctx.beginPath();
-            ctx.moveTo(cx + i * 8 + lunge * 0.4, bodyY - bh + 1);
-            ctx.quadraticCurveTo(cx + i * 8 + 4, bodyY - 2, cx + i * 8 - 1, bodyY + 5);
-            ctx.stroke();
-        }
-    }
-
-    if (kind === 'boar')
-    {
-        // bờm
-        ctx.fillStyle = hex(dark);
-
-        for (let i = 0; i < 7; i++)
-        {
-            ctx.beginPath();
-            ctx.moveTo(cx - 14 + i * 6, bodyY - bh + 3);
-            ctx.lineTo(cx - 11 + i * 6, bodyY - bh - 6);
-            ctx.lineTo(cx - 8 + i * 6, bodyY - bh + 3);
-            ctx.fill();
-        }
-    }
-
-    // Đầu
-    const hx = cx + bw - 2 + lunge;
-    const hy = bodyY - (kind === 'boar' ? 2 : 8);
-
-    ctx.fillStyle = hex(shade(body, 1.05));
-    ctx.beginPath();
-    ctx.ellipse(hx, hy, kind === 'boar' ? 13 : 12, kind === 'boar' ? 12 : 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Mõm
-    ctx.fillStyle = hex(kind === 'boar' ? shade(body, 0.8) : belly);
-    ctx.beginPath();
-    ctx.ellipse(hx + 12, hy + 3, kind === 'boar' ? 8 : 9, kind === 'boar' ? 7 : 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1a1412';
-    ctx.beginPath();
-    ctx.arc(hx + 19, hy + 1, 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (pose.attack)
-    {
-        ctx.fillStyle = '#6b1414';
-        ctx.fillRect(hx + 9, hy + 6, 11, 3);
-    }
-
-    // Tai
-    ctx.fillStyle = hex(shade(body, 0.85));
-    ctx.beginPath();
-    ctx.moveTo(hx - 6, hy - 6);
-    ctx.lineTo(hx - 3, hy - (kind === 'wolf' ? 19 : 14));
-    ctx.lineTo(hx + 2, hy - 8);
-    ctx.fill();
-
-    // Mắt
-    ctx.fillStyle = opts.eye ? hex(opts.eye) : '#f5d84a';
-    ctx.beginPath();
-    ctx.arc(hx + 4, hy - 3, 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Nanh heo
-    if (kind === 'boar')
-    {
-        ctx.fillStyle = '#f3ecd8';
-        ctx.beginPath();
-        ctx.moveTo(hx + 10, hy + 6);
-        ctx.quadraticCurveTo(hx + 16, hy + 2, hx + 14, hy - 4);
-        ctx.lineTo(hx + 12, hy + 4);
-        ctx.fill();
-    }
-}
-
-const BEAST_POSES = {
-    idle: { leg: 0, bob: 0 },
-    walk1: { leg: 0.4, bob: -1 },
-    walk2: { leg: -0.4, bob: -1 },
-    attack: { leg: 0.2, bob: -2, attack: true }
-};
-
-function buildBeastSheet(scene, key, opts)
-{
-    const { tex, ctx } = makeCanvas(scene, key, MON_W * MON_FRAMES.length, MON_H);
-
-    MON_FRAMES.forEach((f, i) =>
-    {
-        drawBeast(ctx, i * MON_W, 0, opts, BEAST_POSES[f]);
-        tex.add(f, 0, i * MON_W, 0, MON_W, MON_H);
-    });
-    tex.refresh();
 }
 
 // ───────────────────────── Cảnh vật ─────────────────────────
@@ -971,36 +587,53 @@ export function buildAllTextures(scene)
     buildLantern(scene);
     buildEffects(scene);
 
+    // Nhân vật và quái vẽ HD (128×160 / 200×140), hiển thị thu nhỏ trong game
+    const hd = (look) => ({
+        robe: look.robe,
+        inner: look.trim,
+        sash: look.trim,
+        hair: look.hair,
+        skin: 0xf1caa0,
+        blade: 0xcfe2ff,
+        weapon: look.weapon,
+        mask: look.mask,
+        headband: look.headband,
+        hat: look.hat
+    });
+
     for (const cls of Object.values(CLASSES))
     {
-        buildHumanSheet(scene, 'hero_' + cls.id, cls);
+        buildHeroHD(scene, 'hero_' + cls.id, hd(cls));
     }
 
-    BOT_LOOKS.forEach((look, i) => buildHumanSheet(scene, 'bot_' + i, look));
+    // bot, NPC, quái thường: thu nhỏ sẵn về cỡ hiển thị; nhân vật chính và boss giữ bản lớn
+    BOT_LOOKS.forEach((look, i) => buildHeroHD(scene, 'bot_' + i, hd(look), HUMAN_SCALE));
 
-    buildHumanSheet(scene, 'npc_shop', { robe: 0x6a5a3a, trim: 0xf0e0a0, hair: 0x9a9a9a, weapon: 'fan' });
-    buildHumanSheet(scene, 'm_bandit', { robe: 0x3a2e26, trim: 0x9a2a1a, hair: 0x111111, weapon: 'blade', mask: true, headband: 0xb82a1a });
+    buildHeroHD(scene, 'npc_shop', hd({ robe: 0x6a5a3a, trim: 0xf0e0a0, hair: 0x9a9a9a, weapon: 'fan' }), HUMAN_SCALE);
+    buildHeroHD(scene, 'm_bandit', hd({ robe: 0x3a2e26, trim: 0x9a2a1a, hair: 0x111111, weapon: 'blade', mask: true, headband: 0xb82a1a }), HUMAN_SCALE);
 
-    buildBeastSheet(scene, 'm_wolf', { kind: 'wolf', body: 0x8a8a90, belly: 0xc8c8c8, dark: 0x3a3a40 });
-    buildBeastSheet(scene, 'm_boar', { kind: 'boar', body: 0x6a4a30, belly: 0x8a6a4a, dark: 0x2a1a10 });
-    buildBeastSheet(scene, 'm_tiger', { kind: 'tiger', body: 0xe08a2a, belly: 0xf6e2c0, dark: 0x2a1408 });
-    buildBeastSheet(scene, 'm_tiger_boss', { kind: 'tiger', body: 0x3a2a4a, belly: 0x8a7a9a, dark: 0x0a0510, eye: 0xff3030 });
+    buildTigerHD(scene, 'm_wolf', { kind: 'wolf', body: 0x8a8c94, belly: 0xd8d8d8, stripe: 0x3a3a42, eye: 0xffd040 }, BEAST_SCALE);
+    buildTigerHD(scene, 'm_boar', { kind: 'boar', body: 0x6a4a30, belly: 0x9a7a5a, stripe: 0x2a1a10, eye: 0xff8a40 }, BEAST_SCALE);
+    buildTigerHD(scene, 'm_tiger', { kind: 'tiger', body: 0xe08a2a, belly: 0xf7ead2, stripe: 0x24120a }, BEAST_SCALE);
+    buildTigerHD(scene, 'm_tiger_boss', { kind: 'tiger', body: 0x3a2a4a, belly: 0x9a8aaa, stripe: 0x0a0510, eye: 0xff3030 });
+
+    buildHDEffects(scene);
+}
+
+// Hiệu ứng HD dùng cho chiêu thức
+export function buildHDEffects(scene)
+{
+    buildSoftDots(scene);
+    buildFlameSheets(scene, [ [ 'flame', 'fire' ], [ 'flameGold', 'gold' ], [ 'flameIce', 'ice' ] ]);
+    buildBlastSheets(scene, [ [ 'blast', 'fire' ], [ 'blastGold', 'gold' ], [ 'blastIce', 'ice' ] ]);
+    buildRuneCircle(scene, 'rune', 0xffc040);
+    buildPillar(scene, 'pillar');
+    buildLightning(scene, 4);
+    buildCrescent(scene, 'crescent');
 }
 
 // Tạo hoạt ảnh đi/đứng/đánh cho mọi bảng hình nhân vật.
-export function buildAnimations(scene)
+export function buildAnimations()
 {
-    const humans = [ ...Object.keys(CLASSES).map(id => 'hero_' + id), ...BOT_LOOKS.map((_, i) => 'bot_' + i), 'npc_shop', 'm_bandit' ];
-
-    for (const key of humans)
-    {
-        scene.anims.create({ key: key + '_walk', frames: [ 'walk1', 'walk2', 'walk3', 'walk4' ].map(frame => ({ key, frame })), frameRate: 9, repeat: -1 });
-        scene.anims.create({ key: key + '_idle', frames: [ { key, frame: 'idle' } ], frameRate: 1, repeat: -1 });
-    }
-
-    for (const key of [ 'm_wolf', 'm_boar', 'm_tiger', 'm_tiger_boss' ])
-    {
-        scene.anims.create({ key: key + '_walk', frames: [ 'walk1', 'idle', 'walk2', 'idle' ].map(frame => ({ key, frame })), frameRate: 8, repeat: -1 });
-        scene.anims.create({ key: key + '_idle', frames: [ { key, frame: 'idle' } ], frameRate: 1, repeat: -1 });
-    }
+    // Hoạt ảnh đã được tạo trong buildHeroHD / buildTigerHD.
 }

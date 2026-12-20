@@ -859,6 +859,11 @@ export class WorldScene extends Phaser.Scene
 
         caster.playAttack(aim.x);
 
+        if (isPlayer && skill.mp)
+        {
+            this.fx.skillName(caster, skill.name, skill.color);
+        }
+
         switch (skill.type)
         {
             case 'melee':
@@ -891,7 +896,7 @@ export class WorldScene extends Phaser.Scene
             }
             case 'aoeSelf':
             {
-                this.fx.whirl(caster.x, caster.y, skill.color, skill.radius);
+                this.fx.whirl(caster.x, caster.y, skill.color, skill.radius, isPlayer);
 
                 for (const m of this.monsters)
                 {
@@ -942,14 +947,17 @@ export class WorldScene extends Phaser.Scene
                     }
                     else
                     {
-                        this.fx.ring(x, y, skill.color, skill.radius, 380);
-                        this.fx.burst(x, y, skill.color, 30);
-                        this.fx.glow(x, y, skill.color, skill.radius * 1.4, 350);
+                        this.fx.slam(x, y, skill.color, skill.radius);
                     }
 
                     if (isPlayer)
                     {
-                        this.cameras.main.shake(160, 0.006);
+                        this.cameras.main.shake(180, 0.007);
+
+                        if (skill.icon === 'thunder')
+                        {
+                            this.cameras.main.flash(90, 190, 200, 255);
+                        }
                     }
 
                     for (const m of this.monsters)
@@ -977,7 +985,7 @@ export class WorldScene extends Phaser.Scene
                 for (let i = 0; i < 4; i++)
                 {
                     const ghost = this.add.image(Phaser.Math.Linear(caster.x, tx, i / 4), Phaser.Math.Linear(caster.y, ty, i / 4), caster.texKey, 'attack')
-                        .setOrigin(0.5, 0.93).setFlipX(caster.facing < 0).setAlpha(0.45).setTint(skill.color).setDepth(caster.y);
+                        .setOrigin(0.5, 0.91).setScale(caster.sprite.scaleX, caster.sprite.scaleY).setFlipX(caster.facing < 0).setAlpha(0.45).setTint(skill.color).setDepth(caster.y);
 
                     this.tweens.add({ targets: ghost, alpha: 0, duration: 300 + i * 60, onComplete: () => ghost.destroy() });
                 }
@@ -1004,7 +1012,7 @@ export class WorldScene extends Phaser.Scene
                 const amount = Math.round(caster.maxHp * skill.heal);
 
                 caster.hp = Math.min(caster.maxHp, caster.hp + amount);
-                this.fx.healBurst(caster.x, caster.y, skill.color);
+                this.fx.healBurst(caster.x, caster.y, skill.color, isPlayer);
                 this.fx.damageNumber(caster.x, caster.y - 70, amount, { color: '#7dff8a', prefix: '+' });
 
                 if (skill.buffDef)
@@ -1012,6 +1020,11 @@ export class WorldScene extends Phaser.Scene
                     caster.buffDefUntil = now + skill.buffMs;
                     caster.buffDefMult = skill.buffDef;
                     this.fx.floatText(caster.x, caster.y - 95, 'Phòng thủ tăng!', '#ffe066', 15);
+
+                    if (isPlayer)
+                    {
+                        this.fx.aura(caster, 0xffc040, Math.min(skill.buffMs, 2500));
+                    }
                 }
 
                 caster.drawHpBar();
@@ -1026,8 +1039,8 @@ export class WorldScene extends Phaser.Scene
     {
         const img = this.add.image(caster.x, caster.y - 26, 'bolt').setTint(skill.color).setBlendMode(Phaser.BlendModes.ADD)
             .setRotation(angle).setDepth(100000).setScale(skill.count > 1 ? 0.8 : 1);
-        const glow = this.add.image(caster.x, caster.y - 26, 'soft').setTint(skill.color).setBlendMode(Phaser.BlendModes.ADD)
-            .setScale(0.6).setDepth(99999).setAlpha(0.7);
+        const glow = this.add.image(caster.x, caster.y - 26, 'glow').setTint(skill.color).setBlendMode(Phaser.BlendModes.ADD)
+            .setScale(0.55).setDepth(99999).setAlpha(0.85);
 
         this.projectiles.push({
             img, glow, caster, skill, homing,
@@ -1056,6 +1069,11 @@ export class WorldScene extends Phaser.Scene
             pr.img.x += pr.vx * dt;
             pr.img.y += pr.vy * dt;
             pr.glow.setPosition(pr.img.x, pr.img.y);
+
+            if (pr.caster === this.player && Math.random() < 0.5)
+            {
+                this.fx.emberBurst(pr.img.x, pr.img.y, pr.skill.color, 1);
+            }
             pr.life -= dt;
 
             let done = pr.life <= 0;
@@ -1072,6 +1090,11 @@ export class WorldScene extends Phaser.Scene
                 {
                     pr.hit.add(m);
                     this.fx.burst(pr.img.x, pr.img.y, pr.skill.color, 10);
+
+                    if (pr.caster === this.player)
+                    {
+                        this.fx.blast(pr.img.x, pr.img.y, pr.skill.color, 0.45);
+                    }
                     this.hitUnit(pr.caster, m, pr.skill.mult);
 
                     if (!pr.skill.pierce)

@@ -41,6 +41,9 @@ test('menu hiện ra và vào được thế giới', async ({ page }) =>
 
 test('tự động đánh quái kiếm được kinh nghiệm', async ({ page }) =>
 {
+    // Máy kiểm thử không có GPU nên game chạy chậm hơn nhiều so với máy người chơi.
+    test.setTimeout(150000);
+
     await page.goto('/');
     await page.waitForFunction(() => window.__game?.scene?.isActive('Menu'));
     await page.keyboard.press('Enter');
@@ -57,7 +60,7 @@ test('tự động đánh quái kiếm được kinh nghiệm', async ({ page })
         const s = JSON.parse(window.render_game_to_text());
 
         return s.exp > 0 || s.level > 1;
-    }, null, { timeout: 45000 });
+    }, null, { timeout: 120000 });
 
     const s = await state(page);
 

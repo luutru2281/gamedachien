@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHAR_H } from './textures.js';
+import { HUMAN_SCALE, BEAST_SCALE } from './textures.js';
 
 const FONT = 'Tahoma, Verdana, Arial, sans-serif';
 
@@ -38,12 +38,13 @@ export class Unit extends Phaser.GameObjects.Container
 
         const scale = opts.scale || 1;
         const isHuman = !opts.tex.startsWith('m_') || opts.tex === 'm_bandit';
+        const texScale = scene.textures.get(opts.tex).customData.hdScale || 1;   // hình đã thu nhỏ sẵn
 
-        this.shadow = scene.add.image(0, 0, 'shadow').setScale(0.9 * scale, 0.35 * scale).setAlpha(0.9);
-        this.sprite = scene.add.sprite(0, 0, opts.tex, 'idle').setOrigin(0.5, isHuman ? 0.93 : 0.9).setScale(scale);
+        this.shadow = scene.add.image(0, 0, 'shadow').setScale((isHuman ? 0.9 : 1.35) * scale, (isHuman ? 0.35 : 0.42) * scale).setAlpha(0.9);
+        this.sprite = scene.add.sprite(0, 0, opts.tex, 'idle').setOrigin(0.5, isHuman ? 0.91 : 0.9).setScale(scale * (isHuman ? HUMAN_SCALE : BEAST_SCALE) / texScale);
         this.add([ this.shadow, this.sprite ]);
 
-        const nameY = -(isHuman ? CHAR_H * 0.82 : 62) * scale;
+        const nameY = -(isHuman ? 80 : 74) * scale;
 
         this.nameText = scene.add.text(0, nameY, opts.name, {
             fontFamily: FONT,
@@ -152,9 +153,8 @@ export class Unit extends Phaser.GameObjects.Container
             this.faceTo(tx);
         }
 
-        this.attackUntil = this.scene.time.now + 220;
-        this.sprite.anims.stop();
-        this.sprite.setFrame('attack');
+        this.attackUntil = this.scene.time.now + 300;
+        this.sprite.play(this.texKey + '_attack');
     }
 
     flash ()
