@@ -739,6 +739,15 @@ export class WorldScene extends Phaser.Scene
             {
                 this.setTarget(m);
                 p.chasing = true;
+                p.dest = null;
+            }
+            else if (!p.dest)
+            {
+                // Không có quái gần: tự đi tới bãi luyện công hợp cấp.
+                const zone = ZONES.filter(z => !MONSTERS[z.type].boss && MONSTERS[z.type].minLv <= this.level + 1).pop() || ZONES[0];
+                const a = Math.random() * Math.PI * 2;
+
+                p.dest = { x: zone.x + Math.cos(a) * zone.r * 0.4, y: zone.y + Math.sin(a) * zone.r * 0.4 };
             }
 
             return;

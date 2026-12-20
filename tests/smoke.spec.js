@@ -46,7 +46,8 @@ test('tự động đánh quái kiếm được kinh nghiệm', async ({ page })
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
 
-    await page.locator('canvas').click({ position: { x: 600, y: 420 } });
+    // Bật tự động ngay giữa thành: nhân vật phải tự tìm tới bãi quái.
+    await page.locator('canvas').click({ position: { x: 512, y: 300 } });
     await page.keyboard.press('z');
     expect((await state(page)).auto).toBe(true);
 
